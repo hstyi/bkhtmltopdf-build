@@ -26,6 +26,7 @@ jobs:
         with:
           repository: hstyi/bkhtmltopdf-ee
           ref: ${{ github.event.inputs.version }}
+          path: bkhtmltopdf-ee
           token: '${{ secrets.GH_TOKEN }}'
 
       - uses: actions/setup-java@v4
