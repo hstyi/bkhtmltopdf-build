@@ -61,12 +61,12 @@ jobs:
       - name: Merge manifests
         run: |
 
-          docker manifest create $U/bkhtmltopdf-ee:${{ github.event.inputs.version }} \
+          docker manifest create ${{ secrets.DOCKER_USERNAME }}/bkhtmltopdf-ee:${{ github.event.inputs.version }} \
             --amend ${{ secrets.DOCKER_USERNAME }}/bkhtmltopdf-ee:${{ github.event.inputs.version }}-amd64 \
             --amend ${{ secrets.DOCKER_USERNAME }}/bkhtmltopdf-ee:${{ github.event.inputs.version }}-arm64
           docker manifest push ${{ secrets.DOCKER_USERNAME }}/bkhtmltopdf-ee:${{ github.event.inputs.version }}
 
-          docker manifest create $U/bkhtmltopdf-ee:latest \
+          docker manifest create ${{ secrets.DOCKER_USERNAME }}/bkhtmltopdf-ee:latest \
             --amend ${{ secrets.DOCKER_USERNAME }}/bkhtmltopdf-ee:${{ github.event.inputs.version }}-amd64 \
             --amend ${{ secrets.DOCKER_USERNAME }}/bkhtmltopdf-ee:${{ github.event.inputs.version }}-arm64
           docker manifest push ${{ secrets.DOCKER_USERNAME }}/bkhtmltopdf-ee:latest
