@@ -1,0 +1,72 @@
+name: Docker Hub
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'BKHTMLTOPDF version'
+        required: true
+
+jobs:
+  build-and-push:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            arch: amd64
+          - os: ubuntu-24.04-arm
+            arch: arm64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout bkhtmltopdf-ee repository
+        uses: actions/checkout@v4
+        with:
+          repository: hstyi/bkhtmltopdf-ee
+          ref: ${{ github.event.inputs.version }}
+          path: bkhtmltopdf-ee
+          token: '${{ secrets.GITHUB_TOKEN }}'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: 21
+
+      - name: Build
+        working-directory: bkhtmltopdf-ee
+        run: mvn antrun:run@dist -l log.txt
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Push platform image
+        run: |
+          docker tag bkhtmltopdf-ee:${{ github.event.inputs.version }} ${{ secrets.DOCKER_USERNAME }}/bkhtmltopdf-ee:${{ github.event.inputs.version }}-${{ matrix.arch }}
+          docker push ${{ secrets.DOCKER_USERNAME }}/bkhtmltopdf-ee:${{ github.event.inputs.version }}-${{ matrix.arch }}
+
+  manifest:
+    runs-on: ubuntu-latest
+    needs: build-and-push
+
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Merge manifests
+        run: |
+
+          docker manifest create $U/bkhtmltopdf-ee:${{ github.event.inputs.version }} \
+            --amend ${{ secrets.DOCKER_USERNAME }}/bkhtmltopdf-ee:${{ github.event.inputs.version }}-amd64 \
+            --amend ${{ secrets.DOCKER_USERNAME }}/bkhtmltopdf-ee:${{ github.event.inputs.version }}-arm64
+          docker manifest push ${{ secrets.DOCKER_USERNAME }}/bkhtmltopdf-ee:${{ github.event.inputs.version }}
+
+          docker manifest create $U/bkhtmltopdf-ee:latest \
+            --amend ${{ secrets.DOCKER_USERNAME }}/bkhtmltopdf-ee:${{ github.event.inputs.version }}-amd64 \
+            --amend ${{ secrets.DOCKER_USERNAME }}/bkhtmltopdf-ee:${{ github.event.inputs.version }}-arm64
+          docker manifest push ${{ secrets.DOCKER_USERNAME }}/bkhtmltopdf-ee:latest
